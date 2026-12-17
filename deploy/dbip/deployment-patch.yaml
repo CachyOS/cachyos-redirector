@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cachyos-redirector
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: geoipupdate-init
+          $patch: delete
+      containers:
+        - name: geoipupdate
+          $patch: delete
+      volumes:
+        - name: geoip
+          emptyDir: null
+          persistentVolumeClaim:
+            claimName: geoip-dbip
+            readOnly: true
+        - name: geoipupdate-tmp
+          $patch: delete

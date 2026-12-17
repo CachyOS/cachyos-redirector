@@ -1,0 +1,17 @@
+geoip_db: /var/lib/geoip/GeoLite2-City.mmdb
+db_source: https://mirror.cachyos.org/repo/
+trusted_proxies:
+  - 10.0.0.0/8
+repos:
+  - x86_64/cachyos
+  - x86_64_v3/cachyos-core-v3
+  - x86_64_v3/cachyos-extra-v3
+  - x86_64_v3/cachyos-v3
+  - x86_64_v4/cachyos-core-v4
+  - x86_64_v4/cachyos-core-znver4
+  - x86_64_v4/cachyos-extra-v4
+  - x86_64_v4/cachyos-extra-znver4
+  - x86_64_v4/cachyos-v4
+  - x86_64_v4/cachyos-znver4
+fallback_mirrors:
+  - https://cdn77.cachyos.org/repo/

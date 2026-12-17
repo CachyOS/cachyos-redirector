@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+  - pvc.yaml
+  - cronjob.yaml
+patches:
+  - path: deployment-patch.yaml
+configMapGenerator:
+  - name: cachyos-redirector
+    behavior: replace
+    files:
+      - config.yaml

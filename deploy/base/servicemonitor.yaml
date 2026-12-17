@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cachyos-redirector
+  namespace: cachyos-redirector
+  labels:
+    app.kubernetes.io/name: cachyos-redirector
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cachyos-redirector
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s

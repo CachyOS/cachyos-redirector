@@ -1,0 +1,53 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: geoip-dbip
+  namespace: cachyos-redirector
+spec:
+  schedule: "17 4 2,9,16 * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: download
+              image: alpine:3
+              command:
+                - /bin/sh
+                - -euc
+                - |
+                  cd /var/lib/geoip
+                  this=$(date -u +%Y-%m)
+                  last=$(date -u -d "@$(( $(date +%s) - 20 * 86400 ))" +%Y-%m)
+                  wget -qO /tmp/dbip.mmdb.gz "https://download.db-ip.com/free/dbip-city-lite-$this.mmdb.gz" \
+                    || wget -qO /tmp/dbip.mmdb.gz "https://download.db-ip.com/free/dbip-city-lite-$last.mmdb.gz"
+                  gunzip -c /tmp/dbip.mmdb.gz > dbip-city-lite.mmdb.new
+                  mv dbip-city-lite.mmdb.new dbip-city-lite.mmdb
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: geoip
+                  mountPath: /var/lib/geoip
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: geoip
+              persistentVolumeClaim:
+                claimName: geoip-dbip
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi

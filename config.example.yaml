@@ -1,0 +1,41 @@
+listen: ":8080"
+metrics_listen: ":9090"
+api_url: https://dashboard.cachyos.org/api/v1/mirrors
+api_refresh: 2m
+api_timeout: 15s
+max_stale: 1h
+startup_grace: 2m
+sync_tolerance: 1h
+db_refresh: 2m
+db_source: https://mirror.cachyos.org/repo/
+geoip_db: /var/lib/geoip/GeoLite2-City.mmdb
+geoip_reload: 1h
+trusted_proxies:
+  - 10.0.0.0/8
+  - 2001:db8::/32
+allow_http: false
+global_distance_km: 1500
+distance_factor: 1.5
+distance_slack_km: 500
+default_weight: 100
+tier_weights: {1: 2.0, 2: 1.0}
+metalink_urls: 8
+repos:
+  - x86_64/cachyos
+  - x86_64_v3/cachyos-v3
+fallback_mirrors:
+  - https://cdn77.cachyos.org/repo/
+mirrors:
+  https://at.cachyos.org/repo/:
+    weight: 300
+  https://mirror.example.org/cachyos/repo/:
+    weight: 0
+  https://us.cachyos.org/repo/:
+    latitude: 39.04
+    longitude: -77.49
+  https://mirror.broken.example/repo/:
+    disabled: true
+extra_mirrors:
+  - url: https://internal.cachyos.org/repo/
+    country_code: DE
+    tier: 1

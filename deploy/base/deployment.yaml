@@ -1,0 +1,137 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cachyos-redirector
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: cachyos-redirector
+      initContainers:
+        - name: geoipupdate-init
+          image: ghcr.io/maxmind/geoipupdate:v7
+          envFrom:
+            - secretRef:
+                name: geoipupdate
+          env:
+            - name: GEOIPUPDATE_EDITION_IDS
+              value: GeoLite2-City
+            - name: GEOIPUPDATE_DB_DIR
+              value: /var/lib/geoip
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: geoip
+              mountPath: /var/lib/geoip
+            - name: geoipupdate-tmp
+              mountPath: /tmp
+      containers:
+        - name: redirector
+          image: cachyos-redirector
+          args: ["-config", "/etc/cachyos-redirector/config.yaml"]
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
+          env:
+            - name: GOMEMLIMIT
+              value: 230MiB
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cachyos-redirector
+              readOnly: true
+            - name: geoip
+              mountPath: /var/lib/geoip
+              readOnly: true
+        - name: geoipupdate
+          image: ghcr.io/maxmind/geoipupdate:v7
+          envFrom:
+            - secretRef:
+                name: geoipupdate
+          env:
+            - name: GEOIPUPDATE_EDITION_IDS
+              value: GeoLite2-City
+            - name: GEOIPUPDATE_DB_DIR
+              value: /var/lib/geoip
+            - name: GEOIPUPDATE_FREQUENCY
+              value: "72"
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: geoip
+              mountPath: /var/lib/geoip
+            - name: geoipupdate-tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: cachyos-redirector
+        - name: geoip
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: geoipupdate-tmp
+          emptyDir:
+            sizeLimit: 16Mi

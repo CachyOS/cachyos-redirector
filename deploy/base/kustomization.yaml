@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cachyos-redirector
+labels:
+  - pairs:
+      app.kubernetes.io/name: cachyos-redirector
+    includeSelectors: true
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+configMapGenerator:
+  - name: cachyos-redirector
+    files:
+      - config.yaml
+images:
+  - name: cachyos-redirector
+    newName: ghcr.io/cachyos/cachyos-redirector
+    newTag: latest
