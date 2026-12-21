@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/tar"
-	"bufio"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -98,27 +97,23 @@ func parseRepoDB(data []byte) (map[string]FileInfo, error) {
 }
 
 func parseDesc(desc []byte) (string, FileInfo, bool) {
-	var name, key string
+	var name string
+	var key []byte
 	var info FileInfo
-	sc := bufio.NewScanner(bytes.NewReader(desc))
-	sc.Buffer(make([]byte, 0, 64<<10), 1<<20)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
+	for raw := range bytes.Lines(desc) {
+		line := bytes.TrimSpace(raw)
 		switch {
-		case line == "":
-			key = ""
-		case len(line) > 2 && strings.HasPrefix(line, "%") && strings.HasSuffix(line, "%"):
+		case len(line) == 0:
+			key = nil
+		case len(line) > 2 && line[0] == '%' && line[len(line)-1] == '%':
 			key = line
-		case key == "%FILENAME%":
-			name = line
-		case key == "%CSIZE%":
-			info.Size, _ = strconv.ParseInt(line, 10, 64)
-		case key == "%SHA256SUM%":
-			info.SHA256 = strings.ToLower(line)
+		case string(key) == "%FILENAME%":
+			name = string(line)
+		case string(key) == "%CSIZE%":
+			info.Size, _ = strconv.ParseInt(string(line), 10, 64)
+		case string(key) == "%SHA256SUM%":
+			info.SHA256 = strings.ToLower(string(line))
 		}
-	}
-	if sc.Err() != nil {
-		return "", FileInfo{}, false
 	}
 	if !sha256Re.MatchString(info.SHA256) {
 		info.SHA256 = ""
